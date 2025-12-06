@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLITCH - Battle Map</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="battlemap.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- HEADER DE NAVEGAÇÃO -->
+    <nav class="top-navbar">
+        <div class="navbar-brand">GLITCH</div>
+        <div class="navbar-center">
+            <button class="nav-btn" onclick="window.location.href='index.html'">← Voltar</button>
+            <span class="session-id">Sessão: <span id="current-session-id">---</span></span>
+        </div>
+        <div class="navbar-right">
+            <div class="profile-container">
+                <span id="user-role-badge" class="role-badge">JOGADOR</span>
+                <span id="username-display">Usuário</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTAINER -->
+    <div class="battlemap-container">
+        <!-- SIDEBAR ESQUERDA: FERRAMENTAS -->
+        <div class="tools-sidebar">
+            <h3>FERRAMENTAS</h3>
+            
+            <div class="tool-section">
+                <h4>Controles</h4>
+                <button class="tool-btn active" id="tool-select" onclick="selectTool('select')" title="Selecionar/Mover">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/>
+                    </svg>
+                    <span>Selecionar</span>
+                </button>
+                
+                <button class="tool-btn" id="tool-measure" onclick="selectTool('measure')" title="Medir Distância">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                        <circle cx="6" cy="6" r="2"/>
+                        <circle cx="18" cy="18" r="2"/>
+                    </svg>
+                    <span>Medir</span>
+                </button>
+                
+                <button class="tool-btn master-only" id="tool-fog-reveal" onclick="selectTool('fog-reveal')" title="Revelar Fog">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <span>Revelar</span>
+                </button>
+                
+                <button class="tool-btn master-only" id="tool-fog-hide" onclick="selectTool('fog-hide')" title="Esconder Fog">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                        <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                    <span>Esconder</span>
+                </button>
+            </div>
+
+            <div class="tool-section master-only">
+                <h4>Mapa</h4>
+                <label class="file-upload-btn">
+                    <input type="file" id="map-upload" accept="image/*" onchange="uploadMap(event)" style="display: none;">
+                    🗺️ Carregar Mapa
+                </label>
+                
+                <button class="tool-btn" onclick="toggleGrid()">
+                    <span id="grid-status">Grade: OFF</span>
+                </button>
+                
+                <div class="grid-size-control">
+                    <label>Tamanho da célula:</label>
+                    <input type="number" id="grid-size" value="50" min="20" max="100" onchange="updateGridSize(this.value)">
+                </div>
+                
+                <button class="tool-btn" onclick="clearFogOfWar()">Limpar Fog</button>
+            </div>
+
+            <div class="tool-section master-only">
+                <h4>Tokens</h4>
+                <label class="file-upload-btn">
+                    <input type="file" id="token-upload" accept="image/*" onchange="uploadToken(event)" style="display: none;">
+                    👤 Adicionar Token
+                </label>
+                
+                <div class="token-library" id="token-library">
+                    <!-- Tokens serão listados aqui -->
+                </div>
+            </div>
+
+            <div class="tool-section">
+                <h4>Zoom</h4>
+                <div class="zoom-controls">
+                    <button class="tool-btn" onclick="zoomIn()">+</button>
+                    <span id="zoom-level">100%</span>
+                    <button class="tool-btn" onclick="zoomOut()">−</button>
+                    <button class="tool-btn" onclick="resetZoom()">⊙</button>
+                </div>
+            </div>
+
+            <div class="tool-section master-only">
+                <h4>Sessão</h4>
+                <button class="tool-btn btn-primary" onclick="saveSession()">💾 Salvar</button>
+                <button class="tool-btn btn-danger" onclick="clearMap()">🗑️ Limpar Tudo</button>
+            </div>
+        </div>
+
+        <!-- CANVAS PRINCIPAL -->
+        <div class="map-canvas-container" id="map-canvas-container">
+            <canvas id="map-canvas" width="2000" height="2000"></canvas>
+            <div class="map-overlay-info">
+                <div id="mouse-coords">X: 0, Y: 0</div>
+                <div id="measurement-display" style="display: none;">Distância: 0 ft</div>
+            </div>
+        </div>
+
+        <!-- SIDEBAR DIREITA: INICIATIVA E TOKENS -->
+        <div class="info-sidebar">
+            <!-- INICIATIVA -->
+            <div class="initiative-panel">
+                <div class="panel-header">
+                    <h3>⚔️ INICIATIVA</h3>
+                    <button class="btn-small master-only" onclick="clearInitiative()">Limpar</button>
+                </div>
+                
+                <div class="initiative-controls master-only">
+                    <button class="btn-primary" onclick="sortInitiative()">↕️ Ordenar</button>
+                    <button class="btn-primary" onclick="nextTurn()">▶️ Próximo</button>
+                </div>
+
+                <div class="initiative-list" id="initiative-list">
+                    <p class="empty-state">Nenhuma iniciativa registrada</p>
+                </div>
+
+                <div class="add-initiative">
+                    <input type="text" id="init-name" placeholder="Nome">
+                    <input type="number" id="init-value" placeholder="Valor" min="0" max="99">
+                    <button class="btn-small" onclick="addInitiative()">+</button>
+                </div>
+            </div>
+
+            <!-- TOKENS ATIVOS -->
+            <div class="tokens-panel">
+                <div class="panel-header">
+                    <h3>👥 TOKENS NO MAPA</h3>
+                </div>
+                <div class="active-tokens-list" id="active-tokens-list">
+                    <p class="empty-state">Nenhum token no mapa</p>
+                </div>
+            </div>
+
+            <!-- PROPRIEDADES DO TOKEN SELECIONADO -->
+            <div class="token-properties" id="token-properties" style="display: none;">
+                <div class="panel-header">
+                    <h3>🎯 PROPRIEDADES</h3>
+                    <button class="btn-small btn-danger master-only" onclick="deleteSelectedToken()">×</button>
+                </div>
+                <div class="properties-form">
+                    <label>Nome:</label>
+                    <input type="text" id="prop-name" onchange="updateTokenProperty('name', this.value)">
+                    
+                    <label>HP Atual:</label>
+                    <input type="number" id="prop-hp-current" onchange="updateTokenProperty('hpCurrent', this.value)">
+                    
+                    <label>HP Máximo:</label>
+                    <input type="number" id="prop-hp-max" onchange="updateTokenProperty('hpMax', this.value)">
+                    
+                    <label>Tamanho:</label>
+                    <input type="range" id="prop-size" min="0.5" max="3" step="0.1" value="1" onchange="updateTokenProperty('size', this.value)">
+                    <span id="prop-size-value">1.0x</span>
+                    
+                    <label>Facção:</label>
+                    <select id="prop-faction" onchange="updateTokenProperty('faction', this.value)">
+                        <option value="player">Jogador</option>
+                        <option value="enemy">Inimigo</option>
+                        <option value="npc">NPC</option>
+                        <option value="neutral">Neutro</option>
+                    </select>
+                    
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="prop-show-hp" onchange="updateTokenProperty('showHP', this.checked)">
+                        Mostrar barra de HP
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CRIAR/ENTRAR SESSÃO -->
+    <div id="session-modal" class="modal-overlay" style="display: flex;">
+        <div class="modal-content">
+            <h2>GERENCIAR SESSÃO</h2>
+            
+            <div class="session-options">
+                <div class="session-option">
+                    <h3>Criar Nova Sessão</h3>
+                    <button class="btn-primary" onclick="createSession()">🎲 Criar como Mestre</button>
+                </div>
+                
+                <div class="session-divider">OU</div>
+                
+                <div class="session-option">
+                    <h3>Entrar em Sessão</h3>
+                    <input type="text" id="session-code-input" placeholder="Código da Sessão" maxlength="6">
+                    <button class="btn-primary" onclick="joinSession()">🔗 Entrar como Jogador</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="battlemap.js"></script>
+</body>
+</html>
